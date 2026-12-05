@@ -1,0 +1,65 @@
+====================================================
+ Revisión de base: 986 filas, 16 columnas
+====================================================
+
+1. Nombres de columna que cambiarían con limpiar_nombres()
+----------------------------------------------------------
+ original       limpio        
+ Convencional   convencional  
+ Género         genero        
+ PPOO           ppoo          
+ Afiliación     afiliacion    
+ Militancia     militancia    
+ Comision       comision      
+ Sesion         sesion        
+ Participacion  participacion 
+ Nivel          nivel         
+ Contenido      contenido     
+ RespGrupos     respgrupos    
+ RespPropuestas resppropuestas
+ RespContra     respcontra    
+ ExistContra    existcontra   
+ Constructiva   constructiva  
+ Total          total         
+
+
+#### Columna: Convencional ( 157 valores distintos )
+
+2. Posibles duplicados por tildes, mayúsculas u ortografía
+----------------------------------------------------------
+ grupo valor            n  sugerido         tipo             
+ 1     Juan José Martin 14 Juan José Martin tildes/mayúsculas
+ 1     Juan José Martín  1 Juan José Martin tildes/mayúsculas
+ 2     Raul Célis        1 Raul Célis       tildes/mayúsculas
+ 2     Raúl Celis        1 Raul Célis       tildes/mayúsculas
+
+
+Sin posibles duplicados en: Género, PPOO, Afiliación, Militancia, Comision, Sesion 
+
+4. Variables candidatas a eliminar (navaja de Occam)
+---------------------------------------------------- 
+* Participacion: REVISAR [casi constante]
+    un valor concentra 99.9% de los casos
+    Por qué: Distingue muy pocos casos; si entra a un índice, suma ruido y casi no aporta.
+* Total: REVISAR [derivada]
+    se calcula exactamente a partir de: Participacion, Nivel, Contenido, RespGrupos, RespPropuestas, RespContra, ExistContra, Constructiva
+    Por qué: Si es un total o un índice, se puede reconstruir; no agrega información nueva.
+
+Nada se modificó. Las decisiones se registran en el script o en una tabla de equivalencias en datos/aux/.
+[1] 157
+[1] 155
+    grupo            valor  n         sugerido              tipo
+87      1 Juan José Martin 14 Juan José Martin tildes/mayúsculas
+88      1 Juan José Martín  1 Juan José Martin tildes/mayúsculas
+133     2       Raul Célis  1       Raul Célis tildes/mayúsculas
+134     2       Raúl Celis  1       Raul Célis tildes/mayúsculas
+NULL
+       variable sugerencia          regla
+1 participacion    revisar casi constante
+2         total    revisar       derivada
+                                                                                                                                 detalle
+1                                                                                                  un valor concentra 99.9% de los casos
+2 se calcula exactamente a partir de: participacion, nivel, contenido, respgrupos, resppropuestas, respcontra, existcontra, constructiva
+                                                                         por_que
+1  Distingue muy pocos casos; si entra a un índice, suma ruido y casi no aporta.
+2 Si es un total o un índice, se puede reconstruir; no agrega información nueva.
