@@ -8,11 +8,21 @@ Está pensado para bases codificadas a mano o descargadas de fuentes como el Pod
 
 ## Instalación
 
-No es un paquete. Basta copiar `janitor_es.R` en la carpeta `R/` del proyecto y cargarlo:
+No es un paquete. Hay dos formas de cargarlo.
+
+**Directamente desde internet** (lo más simple; no hay que descargar nada):
 
 ```r
-source("R/janitor_es.R")
+source("https://raw.githubusercontent.com/dpardow-png/quant-methods/main/ayuda/janitor_es/janitor_es.R")
 ```
+
+**Desde una copia local**: descarga `janitor_es.R`, guárdalo en la carpeta `R/` del proyecto y cárgalo indicando la ruta:
+
+```r
+source("R/janitor_es.R", encoding = "UTF-8")
+```
+
+Si R responde `cannot open file 'janitor_es.R': No such file or directory`, el archivo no está en la carpeta de trabajo. Revisa dónde estás con `getwd()` y dónde quedó el archivo con `list.files()`, o usa la versión de internet.
 
 Usa solo R base: no requiere instalar nada.
 

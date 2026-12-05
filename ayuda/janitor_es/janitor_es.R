@@ -2,7 +2,9 @@
 # janitor_es.R — Parche de limpieza para bases de datos jurídicas en
 # castellano. Complementa a janitor; no lo reemplaza.
 #
-# Uso:   source("janitor_es.R")
+# Uso:   source("janitor_es.R", encoding = "UTF-8")
+#        o directamente desde internet:
+#        source("https://raw.githubusercontent.com/dpardow-png/quant-methods/main/ayuda/janitor_es/janitor_es.R")
 #        revisar_base(mi_base)          # informe completo, no cambia nada
 #
 # Funciones:
@@ -24,7 +26,7 @@
 # 0. Utilidades internas
 # ---------------------------------------------------------------------
 
-.con_tilde <- "áéíóúàèìòùäëïöüâêîôûÁÉÍÓÚÀÈÌÒÙÄËÏÖÜÂÊÎÔÛ"
+.con_tilde <- "\u00e1\u00e9\u00ed\u00f3\u00fa\u00e0\u00e8\u00ec\u00f2\u00f9\u00e4\u00eb\u00ef\u00f6\u00fc\u00e2\u00ea\u00ee\u00f4\u00fb\u00c1\u00c9\u00cd\u00d3\u00da\u00c0\u00c8\u00cc\u00d2\u00d9\u00c4\u00cb\u00cf\u00d6\u00dc\u00c2\u00ca\u00ce\u00d4\u00db"
 .sin_tilde <- "aeiouaeiouaeiouaeiouAEIOUAEIOUAEIOUAEIOU"
 
 .a_texto <- function(x) {
@@ -52,7 +54,7 @@
 #' letra: "año" y "ano" no son la misma palabra.
 quitar_tildes <- function(x, enie = TRUE) {
   x <- chartr(.con_tilde, .sin_tilde, .a_texto(x))
-  if (!enie) x <- chartr("ñÑ", "nN", x)
+  if (!enie) x <- chartr("\u00f1\u00d1", "nN", x)
   x
 }
 
@@ -66,13 +68,13 @@ limpiar_texto <- function(x, caso = c("minuscula", "oracion", "titulo",
   x <- .a_texto(x)
   if (!is.character(x)) return(x)
   # ordinales escritos de varias formas: 1º, 1°, 1ª, 1 º
-  x <- gsub("\\s*[º°ª]", "", x)
+  x <- gsub("\\s*[\u00ba\u00b0\u00aa]", "", x)
   x <- gsub("[[:space:]]+", " ", trimws(x))
   if (tildes) x <- quitar_tildes(x, enie = enie)
   x <- switch(caso,
     minuscula = tolower(x),
     oracion   = paste0(toupper(substr(x, 1, 1)), tolower(substring(x, 2))),
-    titulo    = gsub("\\b([a-zñ])", "\\U\\1", tolower(x), perl = TRUE),
+    titulo    = gsub("\\b([a-z\u00f1])", "\\U\\1", tolower(x), perl = TRUE),
     original  = x)
   x[x == ""] <- NA
   x
@@ -111,7 +113,7 @@ limpiar_nombres <- function(df) {
 detectar_mojibake <- function(x) {
   x <- .a_texto(x)
   if (!is.character(x)) return(NULL)
-  patron <- "[¢§½£¡�]|Ã[\u0080-¿]"
+  patron <- "[\u00a2\u00a7\u00bd\u00a3\u00a1\ufffd]|\u00c3[\u0080-\u00bf]"
   sosp <- x[!is.na(x) & grepl(patron, x, perl = TRUE)]
   if (length(sosp) == 0) return(NULL)
   t <- sort(table(sosp), decreasing = TRUE)
@@ -152,7 +154,7 @@ clave_fonetica <- function(x) {
   r("y(?![aeiou])", "i")
   r("h", "")
   r("x", "ks")
-  r("([a-zñ])\\1+", "\\1")
+  r("([a-z\u00f1])\\1+", "\\1")
   x
 }
 
@@ -174,13 +176,13 @@ duplicados_foneticos <- function(x) {
   salida <- do.call(rbind, lapply(seq_along(grupos), function(i) {
     g <- grupos[[i]]
     # desempate: más frecuente; luego con más tildes; luego no en mayúsculas
-    tildes <- nchar(gsub("[^áéíóúñÁÉÍÓÚÑü]", "", g$valor))
+    tildes <- nchar(gsub("[^\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1\u00c1\u00c9\u00cd\u00d3\u00da\u00d1\u00fc]", "", g$valor))
     mayus  <- g$valor == toupper(g$valor)
     g <- g[order(-g$n, -tildes, mayus), ]
     g$grupo <- i
     g$sugerido <- g$valor[1]
-    g$tipo <- if (length(unique(g$clave)) == 1) "tildes/mayúsculas"
-              else "ortografía"
+    g$tipo <- if (length(unique(g$clave)) == 1) "tildes/may\u00fasculas"
+              else "ortograf\u00eda"
     g
   }))
   salida[, c("grupo", "valor", "n", "sugerido", "tipo")]
@@ -220,7 +222,7 @@ duplicados_tipeo <- function(x, una_letra = TRUE, largo_min = 5,
   if (nrow(d) < 2) return(NULL)
   if (nrow(d) > max_valores) {
     warning("Hay ", nrow(d), " valores distintos; se revisan los ",
-            max_valores, " más frecuentes.")
+            max_valores, " m\u00e1s frecuentes.")
     d <- d[seq_len(max_valores), ]
   }
   dist <- utils::adist(d$clave)
@@ -231,7 +233,7 @@ duplicados_tipeo <- function(x, una_letra = TRUE, largo_min = 5,
     a <- d$clave[i]; b <- d$clave[j]
     if (d$fonetica[i] == d$fonetica[j]) return(NULL)        # ya en punto 2
     if (gsub("[0-9 ]", "", a) == gsub("[0-9 ]", "", b)) return(NULL)
-    tipo <- if (.es_trasposicion(a, b)) "trasposición"
+    tipo <- if (.es_trasposicion(a, b)) "trasposici\u00f3n"
             else if (una_letra && dist[i, j] == 1) "una letra"
             else return(NULL)
     data.frame(valor_1 = d$valor[i], n_1 = d$n[i],
@@ -284,25 +286,25 @@ sugerir_eliminar <- function(df, umbral_na = 0.95, umbral_constante = 0.99,
     vals <- x[!falta(x)]
     nd <- length(unique(vals))
     if (pna == 1) {
-      agregar(v, "eliminar", "vacía", "todos los valores faltan",
-              "No contiene información.")
+      agregar(v, "eliminar", "vac\u00eda", "todos los valores faltan",
+              "No contiene informaci\u00f3n.")
     } else if (pna >= umbral_na) {
-      agregar(v, "revisar", "casi vacía",
+      agregar(v, "revisar", "casi vac\u00eda",
               sprintf("faltan %.1f%% de los valores", 100 * pna),
-              "Con tan pocos datos no permite comparar; ver si los vacíos significan algo (p. ej., la variable no existía ese año).")
+              "Con tan pocos datos no permite comparar; ver si los vac\u00edos significan algo (p. ej., la variable no exist\u00eda ese a\u00f1o).")
     } else if (nd == 1) {
       orig <- .a_texto(df[[v]]); vals <- orig[!falta(orig)]
       agregar(v, "eliminar", "constante",
               if (pna > 0) sprintf("siempre vale \"%s\" (falta en %.1f%% de las filas)",
                                    vals[1], 100 * pna)
               else sprintf("siempre vale \"%s\"", vals[1]),
-              "Una variable que no varía no puede explicar diferencias. Su valor va al README.")
+              "Una variable que no var\u00eda no puede explicar diferencias. Su valor va al README.")
     } else {
       top <- max(table(vals)) / length(vals)
       if (top >= umbral_constante) {
         agregar(v, "revisar", "casi constante",
                 sprintf("un valor concentra %.1f%% de los casos", 100 * top),
-                "Distingue muy pocos casos; si entra a un índice, suma ruido y casi no aporta.")
+                "Distingue muy pocos casos; si entra a un \u00edndice, suma ruido y casi no aporta.")
       }
       if (nd == length(vals) && n > 10 && !is.numeric(x)) {
         agregar(v, "conservar como llave", "llave",
@@ -321,7 +323,7 @@ sugerir_eliminar <- function(df, umbral_na = 0.95, umbral_constante = 0.99,
     xa <- as.character(df[[a]]); xb <- as.character(df[[b]])
     if (b %in% descartadas) next
     if (identical(as.character(df[[a]]), as.character(df[[b]]))) {
-      agregar(b, "eliminar", "duplicada", paste("idéntica a", a),
+      agregar(b, "eliminar", "duplicada", paste("id\u00e9ntica a", a),
               "Repite exactamente otra variable.")
       descartadas <- c(descartadas, b)
       next
@@ -333,9 +335,9 @@ sugerir_eliminar <- function(df, umbral_na = 0.95, umbral_constante = 0.99,
         grepl("(^|[._ ])(cod|codigo|id|rol)([._ ]|$)", z, ignore.case = TRUE)
       cual <- if (es_cod(a) && !es_cod(b)) b else if (es_cod(b) && !es_cod(a)) a else b
       otra <- if (cual == a) b else a
-      agregar(cual, "revisar", "misma información",
+      agregar(cual, "revisar", "misma informaci\u00f3n",
               paste("correspondencia uno a uno con", otra),
-              "Contiene la misma información. Para unir, conservar el código; el nombre, solo para mostrar.")
+              "Contiene la misma informaci\u00f3n. Para unir, conservar el c\u00f3digo; el nombre, solo para mostrar.")
     }
   }
 
@@ -357,7 +359,7 @@ sugerir_eliminar <- function(df, umbral_na = 0.95, umbral_constante = 0.99,
           agregar(v, "revisar", "derivada",
                   paste("se calcula exactamente a partir de:",
                         paste(usadas, collapse = ", ")),
-                  "Si es un total o un índice, se puede reconstruir; no agrega información nueva.")
+                  "Si es un total o un \u00edndice, se puede reconstruir; no agrega informaci\u00f3n nueva.")
         }
       }
     }
@@ -382,7 +384,7 @@ revisar_base <- function(df, columnas = NULL, max_distintos = 3000,
                          una_letra = TRUE) {
   df <- as.data.frame(df)
   cat("====================================================\n")
-  cat(" Revisión de base:", nrow(df), "filas,", ncol(df), "columnas\n")
+  cat(" Revisi\u00f3n de base:", nrow(df), "filas,", ncol(df), "columnas\n")
   cat("====================================================\n")
 
   # 1. Nombres
@@ -390,7 +392,7 @@ revisar_base <- function(df, columnas = NULL, max_distintos = 3000,
   cambian <- names(df) != nuevos
   .imprimir(if (any(cambian))
               data.frame(original = names(df)[cambian], limpio = nuevos[cambian]),
-            "1. Nombres de columna que cambiarían con limpiar_nombres()")
+            "1. Nombres de columna que cambiar\u00edan con limpiar_nombres()")
 
   texto <- names(df)[vapply(df, function(x) is.character(x) || is.factor(x), TRUE)]
   if (is.null(columnas)) {
@@ -411,9 +413,9 @@ revisar_base <- function(df, columnas = NULL, max_distintos = 3000,
     }
     cat("\n\n#### Columna:", v, "(", length(unique(x)), "valores distintos )\n")
     if (!is.null(mj)) .imprimir(head(mj, 10),
-      "Texto con codificación sospechosa (ver Taller 1)")
+      "Texto con codificaci\u00f3n sospechosa (ver Taller 1)")
     if (!is.null(fo)) .imprimir(fo,
-      "2. Posibles duplicados por tildes, mayúsculas u ortografía")
+      "2. Posibles duplicados por tildes, may\u00fasculas u ortograf\u00eda")
     if (!is.null(ti)) .imprimir(ti, "3. Posibles duplicados por errores de tipeo")
   }
   if (length(limpias) > 0)
@@ -424,11 +426,11 @@ revisar_base <- function(df, columnas = NULL, max_distintos = 3000,
   cat("\n4. Variables candidatas a eliminar (navaja de Occam)\n")
   cat(strrep("-", 52), "\n")
   if (is.null(oc)) cat("Sin hallazgos.\n") else for (k in seq_len(nrow(oc))) {
-    cat(sprintf("* %s: %s [%s]\n    %s\n    Por qué: %s\n", oc$variable[k],
+    cat(sprintf("* %s: %s [%s]\n    %s\n    Por qu\u00e9: %s\n", oc$variable[k],
                 toupper(oc$sugerencia[k]), oc$regla[k], oc$detalle[k],
                 oc$por_que[k]))
   }
-  cat("\nNada se modificó. Las decisiones se registran en el script o en",
+  cat("\nNada se modific\u00f3. Las decisiones se registran en el script o en",
       "una tabla de equivalencias en datos/aux/.\n")
   invisible(salida)
 }
